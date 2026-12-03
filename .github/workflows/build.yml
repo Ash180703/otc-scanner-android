@@ -6,13 +6,19 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v6
 
       - name: Extract Android project
         run: unzip -o OTC_Scanner_V5_2_Android_Source.zip
+
+      - name: Configure Maven mirror
+        run: |
+          sed -i 's|mavenCentral()|maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }|g' otc_android/settings.gradle
+          grep 'maven-central.storage-download.googleapis.com' otc_android/settings.gradle
+          cat otc_android/settings.gradle
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -38,7 +44,7 @@ jobs:
 
       - name: Build APK
         working-directory: otc_android
-        run: gradle --no-daemon :app:assembleDebug --stacktrace
+        run: gradle --no-daemon :app:assembleDebug --max-workers=2 --console=plain
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
